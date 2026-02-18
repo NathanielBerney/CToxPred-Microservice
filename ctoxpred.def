@@ -1,0 +1,80 @@
+BootStrap: docker
+From: continuumio/miniconda3:latest
+
+%labels
+    Author "Nathaniel Berney"4
+    Version "1.0.0"
+    Description "CtoxPred Microservice - CToxPred property prediction using CTox models"
+    HelpURL "https://github.com/gwatspurdue/CToxPred-Microservice"
+
+%help
+    CToxPred Microservice Container
+
+    This container runs a FastAPI microservice for predicting Cav12, hERG, and Nav15 properties.
+
+    Usage:
+        singularity run ctoxpred.sif
+        singularity run --env PORT=10000 ctoxpred.sif
+        singularity shell ctoxpred.sif
+    
+    Environment Variables:
+        PORT: Server port (default: 10000)
+        HOST: Server host (default: 0.0.0.0)
+        RELOAD: Enable auto-reload (default:true)
+
+%environment 
+    export PATH="/opt/conda/bin:$PATH"
+    export PYTHONNUNBUFFERED=1
+    export PYTHONPATH=/app
+    export PORT=10000
+    export HOST=0.0.0.0
+    export DOCKER_BUILDKIT=1
+    export CONDA_PREFIX=/opt/conda/envs/ctoxpred_microservice
+    export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
+
+%files
+    ctoxpred_handler.py /app/ctoxpred_handler.py
+    environment.yml /app/environment.yml
+    main.py /app/main.py
+    CToxPred /app/CToxPred
+
+%post 
+    mkdir -p /app
+    apt-get update && apt-get install -y git
+
+    #Create conda environment from environment.yml
+    conda env create -f /app/environment.yml -y
+
+    . /opt/conda/etc/profile.d/conda.sh
+    conda activate bio_modeling_env
+
+    #Clean conda cache to reduce image size
+    conda clean -afy
+
+%runscript
+    #!/bin/bash
+    . /opt/conda/etc/profile.d/conda.sh
+    conda activate bio_modeling_env
+    cd /app || exit 1
+
+    #Set defaults if not provided
+    PORT=${PORT:-10000}
+
+    echo "========================================="
+    echo "CToxPred Microservice"
+    echo "========================================="
+    echo "Starting FastAPI server..."
+    echo "Port: $PORT"
+    echo "========================================="
+    echo ""
+
+    # Run uvicorn
+    python3 main.py "$@"
+
+%test
+    . /opt/conda/etc/profile.d/conda.sh
+    conda activate bio_modeling_env
+    python3 -c "import fastapi; print('All dependencies installed successfully')"
+
+
+

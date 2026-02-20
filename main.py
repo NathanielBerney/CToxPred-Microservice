@@ -1,5 +1,6 @@
 """
 FastAPI application for CToxPred microservice.
+
 """
 
 from typing import Dict, Any, Optional, List
@@ -114,7 +115,3 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", "1800"))
     uvicorn.run(app, host="0.0.0.0", port=port)
-    import requests
-    url = "http://localhost:18000"
-    session = requests.Session()
-    response = session.get(url+"/health")

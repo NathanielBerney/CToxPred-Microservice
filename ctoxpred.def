@@ -2,10 +2,10 @@ BootStrap: docker
 From: continuumio/miniconda3:latest
 
 %labels
-    Author "Nathaniel Berney"4
+    Author "Nathaniel Berney"
     Version "1.0.0"
     Description "CtoxPred Microservice - CToxPred property prediction using CTox models"
-    HelpURL "https://github.com/gwatspurdue/CToxPred-Microservice"
+    HelpURL "https://github.com/NathanielBerney/CToxPred-Microservice"
 
 %help
     CToxPred Microservice Container
@@ -23,13 +23,14 @@ From: continuumio/miniconda3:latest
         RELOAD: Enable auto-reload (default:true)
 
 %environment 
+    export PYTHONNOUSERSITE=1
     export PATH="/opt/conda/bin:$PATH"
-    export PYTHONNUNBUFFERED=1
+    export PYTHONUNBUFFERED=1
     export PYTHONPATH=/app
     export PORT=10000
     export HOST=0.0.0.0
     export DOCKER_BUILDKIT=1
-    export CONDA_PREFIX=/opt/conda/envs/ctoxpred_microservice
+    export CONDA_PREFIX=/opt/conda/envs/bio_modeling_env
     export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
 
 %files
@@ -38,18 +39,21 @@ From: continuumio/miniconda3:latest
     main.py /app/main.py
     CToxPred /app/CToxPred
 
-%post 
+%post
     mkdir -p /app
-    apt-get update && apt-get install -y git
+    # Use patchelf instead of execstack
+    apt-get update && apt-get install -y git patchelf
 
-    #Create conda environment from environment.yml
-    conda env create -f /app/environment.yml -y
+    # 1. Create the environment
+    /opt/conda/bin/conda env create -f /app/environment.yml -y
 
-    . /opt/conda/etc/profile.d/conda.sh
-    conda activate bio_modeling_env
+    # 2. Use patchelf to clear the executable stack flag
+    # --clear-execstack is the modern equivalent to 'execstack -c'
+    find /opt/conda/envs/bio_modeling_env -name "libtorch_cpu.so" -exec patchelf --clear-execstack {} +
 
-    #Clean conda cache to reduce image size
-    conda clean -afy
+    # 3. Clean up
+    /opt/conda/bin/conda clean -afy
+    rm -rf /opt/conda/pkgs/*
 
 %runscript
     #!/bin/bash

@@ -209,3 +209,6 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+#Directory specific
+testing_main.py
+batch_smi.txt

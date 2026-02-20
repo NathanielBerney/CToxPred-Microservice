@@ -14,7 +14,7 @@ from CToxPred.nav15_model import Nav15Classifier
 from CToxPred.cav12_model import Cav12Classifier
 
 class CToxPredHandler:
-    """Handle interactions with cardiotoxicity models with property selection."""
+    """Handles interactions with cardiotoxicity models with property selection."""
 
     AVAILABLE_PROPERTIES = ["hERG", "Nav1.5", "Cav1.2"]
 
